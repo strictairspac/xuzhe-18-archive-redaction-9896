@@ -1,7 +1,9 @@
 type Hit = {start: number; end: number; labels: string[]}
 export type Rule = {label: string; pattern: RegExp}
+/** 调用方已算好的码点区间（0 起算、末位排他），用于并入跨页命中的半截片段 */
+export type ExtraSpan = {start: number; end: number; label: string}
 
-export function maskText(text: string, rules: Rule[], keywords: string[]) {
+export function maskText(text: string, rules: Rule[], keywords: string[], extras: ExtraSpan[] = []) {
   const letters = [...text]
   const offsets = new Map<number, number>()
   let utf16 = 0
@@ -11,7 +13,9 @@ export function maskText(text: string, rules: Rule[], keywords: string[]) {
   }
   offsets.set(utf16, letters.length)
 
-  const hits: Hit[] = []
+  const hits: Hit[] = extras
+    .filter(span => span.end > span.start && span.start >= 0 && span.end <= letters.length)
+    .map(span => ({start: span.start, end: span.end, labels: [span.label]}))
   const add = (start: number, size: number, label: string) => {
     const from = offsets.get(start)
     const end = offsets.get(start + size)

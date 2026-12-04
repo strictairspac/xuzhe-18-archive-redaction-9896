@@ -4,6 +4,7 @@ import { groupNames, matchingRecords } from '../core/records'
 import { emptyRecord } from '../core/validation'
 import type { Item } from '../core/types'
 import { fields } from '../domain/records'
+import { toPageRef } from '../domain/pagination'
 import { Button } from '../library'
 import { useWorkspace, workspace } from '../store'
 import SectionHead from '../components/SectionHead'
@@ -16,10 +17,17 @@ export default function Records() {
   const [group, setGroup] = useState('')
   const [edited, setEdited] = useState<Item>()
   const editable = role === 'operator'
-  const visible = matchingRecords(items, query, group)
+  const visible = matchingRecords(items, query, group).sort((a, b) => {
+    const pa = toPageRef(a)
+    const pb = toPageRef(b)
+    return pa.roll.localeCompare(pb.roll, 'zh-CN')
+      || (Number.isFinite(pa.folio) ? 0 : 1) - (Number.isFinite(pb.folio) ? 0 : 1)
+      || (Number.isFinite(pa.folio) && Number.isFinite(pb.folio) ? pa.folio - pb.folio : 0)
+      || a.id.localeCompare(b.id)
+  })
 
   return <main>
-    <SectionHead title={meta.modules[1]} hint="筛选本批资料。演算可直接引用这里的记录。">
+    <SectionHead title={meta.modules[1]} hint="纸卷分开录入，标明卷号与页次；断在两页的联络号由遮盖预演按同卷相邻页拼接。演算可直接引用这里的记录。">
       {editable && <Button primary onClick={() => setEdited(emptyRecord(fields))}>新增记录</Button>}
     </SectionHead>
     <section className="panel">
